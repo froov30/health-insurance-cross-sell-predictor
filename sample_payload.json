@@ -1,0 +1,21 @@
+{
+  "customer_id": "CUST0000001",
+  "customer_age": 42,
+  "gender": "Female",
+  "region": "South",
+  "existing_policy_type": "Life",
+  "policy_tenure_months": 48,
+  "premium_amount": 18500.0,
+  "claim_history_count": 0,
+  "chronic_condition_flag": "Yes",
+  "family_size": 4,
+  "income_bracket": "High",
+  "digital_engagement_score": 72.5,
+  "hospital_visits_last_year": 3,
+  "wellness_program_enrolled": "Yes",
+  "payment_mode": "Auto-debit",
+  "credit_score_band": "Good",
+  "previous_cross_sell_attempts": 1,
+  "customer_satisfaction_score": 4.2,
+  "annual_income": 1200000.0
+}
