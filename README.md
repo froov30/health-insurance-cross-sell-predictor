@@ -51,7 +51,7 @@ health-insurance-cross-sell-predictor/
 ### 1. Clone & install
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/health-insurance-cross-sell-predictor.git
+git clone https://github.com/froov30/health-insurance-cross-sell-predictor.git
 cd health-insurance-cross-sell-predictor
 python -m venv venv
 venv\Scripts\activate        # Windows
