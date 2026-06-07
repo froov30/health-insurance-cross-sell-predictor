@@ -76,6 +76,8 @@ This will:
 streamlit run app/streamlit_app.py
 ```
 
+Opens in your browser at `http://localhost:8501`. See [Dashboard Guide](#dashboard-guide) below for usage.
+
 ### 4. Start Flask REST API
 
 ```bash
@@ -83,6 +85,41 @@ python app/flask_api.py
 ```
 
 API runs at `http://localhost:5000`
+
+## Dashboard Guide
+
+The Streamlit app has four tabs and a sidebar for model metrics and threshold tuning.
+
+### Sidebar
+
+- **Model Performance** — AUC-ROC, Precision, Recall, F1, and dataset size from the latest training run
+- **Conversion Threshold** — slider (0.1–0.9, default 0.5) that controls what counts as "Likely to Convert" across all scoring
+
+### Tab 1: Single Customer
+
+1. Fill in the customer form (pre-filled with a demo customer)
+2. Click **Predict Conversion**
+3. View the conversion probability, prediction label, and a gauge chart
+4. Predictions are logged to SQLite automatically
+
+### Tab 2: Batch Scoring
+
+1. Download the sample CSV template (optional)
+2. Upload a CSV with customer feature columns (same schema as the API — no target column needed)
+3. Click **Score Batch**
+4. Review the results table, likely-converter count, and probability histogram
+5. Download results as `batch_predictions.csv`
+
+### Tab 3: Model Insights
+
+- **Top 8 predictors** from chi-square and t-test (bar chart + table)
+- **XGBoost feature importance** (horizontal bar chart)
+- **ROC curve** from the held-out test set
+
+### Tab 4: Prediction History
+
+- Recent predictions logged to SQLite (from dashboard and API)
+- Model training history (metrics and top features per run)
 
 ## API Endpoints
 
