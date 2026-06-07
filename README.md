@@ -96,6 +96,21 @@ API runs at `http://localhost:5000`
 
 ### Single prediction example
 
+**Windows PowerShell** — `curl` is an alias for `Invoke-WebRequest` and does **not** support `-H`/`-d` flags. Use one of these:
+
+```powershell
+# Option A: PowerShell native (recommended)
+Invoke-RestMethod -Uri http://localhost:5000/predict -Method POST -ContentType "application/json" -Body (Get-Content sample_payload.json -Raw)
+
+# Option B: Real curl binary (note the .exe)
+curl.exe -X POST http://localhost:5000/predict -H "Content-Type: application/json" -d "@sample_payload.json"
+
+# Option C: Run all API tests
+.\scripts\test_api.ps1
+```
+
+**Linux / macOS / Git Bash:**
+
 ```bash
 curl -X POST http://localhost:5000/predict \
   -H "Content-Type: application/json" \
