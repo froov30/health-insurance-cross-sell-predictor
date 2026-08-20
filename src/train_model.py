@@ -1,8 +1,16 @@
-"""Train XGBoost model with SMOTE for cross-sell conversion prediction."""
+"""Train XGBoost model with SMOTE for cross-sell conversion prediction.
+
+Full training pipeline: feature selection → preprocessing → SMOTE →
+XGBoost → evaluation → persistence → database metadata logging.
+"""
+# ═══════════════════════════════════════════════════════════════════════════
+# Imports
+# ═══════════════════════════════════════════════════════════════════════════
 from __future__ import annotations
 
 import argparse
 import json
+import logging
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -39,11 +47,20 @@ from src.config import (
     TARGET_COLUMN,
     TEST_SIZE,
 )
-from src.database import load_customers_from_csv, save_model_metadata
+from src.db_connection import load_customers_from_csv, save_model_metadata
 from src.feature_selection import select_top_features
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Module-Level Setup
+# ═══════════════════════════════════════════════════════════════════════════
+logger = logging.getLogger(__name__)
 
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Preprocessing
+# ═══════════════════════════════════════════════════════════════════════════
 def build_preprocessor() -> ColumnTransformer:
+    """Build a ColumnTransformer for numeric scaling and categorical encoding."""
     return ColumnTransformer(
         transformers=[
             (
@@ -62,6 +79,7 @@ def build_preprocessor() -> ColumnTransformer:
 
 
 def build_model_pipeline(preprocessor: ColumnTransformer) -> ImbPipeline:
+    """Build the full training pipeline: preprocessor → SMOTE → XGBoost."""
     xgb = XGBClassifier(
         n_estimators=220,
         max_depth=5,
@@ -87,7 +105,11 @@ def build_model_pipeline(preprocessor: ColumnTransformer) -> ImbPipeline:
     )
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Feature Name Extraction
+# ═══════════════════════════════════════════════════════════════════════════
 def _feature_names_from_preprocessor(preprocessor: ColumnTransformer) -> list[str]:
+    """Extract feature names from a fitted ColumnTransformer."""
     names: list[str] = []
     names.extend(NUMERIC_FEATURES)
     cat_encoder = preprocessor.named_transformers_["cat"]
@@ -96,6 +118,9 @@ def _feature_names_from_preprocessor(preprocessor: ColumnTransformer) -> list[st
     return names
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Training Pipeline
+# ═══════════════════════════════════════════════════════════════════════════
 def train(
     data_path: Path = RAW_DATA_PATH,
     model_path: Path = MODEL_PATH,
@@ -103,25 +128,29 @@ def train(
 ) -> dict:
     """Full training pipeline: feature selection, SMOTE, XGBoost, evaluation."""
     df = pd.read_csv(data_path)
-    print(f"Loaded {len(df):,} records | positive rate: {df[TARGET_COLUMN].mean():.2%}")
+    logger.info("Loaded %d records | positive rate: %.2f%%", len(df), df[TARGET_COLUMN].mean() * 100)
 
+    # ── Feature selection ───────────────────────────────────────────────
     top_features, _ = select_top_features(df)
-    print(f"Top {len(top_features)} predictors (hypothesis testing): {top_features}")
+    logger.info("Top %d predictors (hypothesis testing): %s", len(top_features), top_features)
 
     feature_cols = [c for c in ALL_FEATURES if c in df.columns]
     X = df[feature_cols]
     y = df[TARGET_COLUMN]
 
+    # ── Train/test split ────────────────────────────────────────────────
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=TEST_SIZE, random_state=RANDOM_SEED, stratify=y
     )
 
+    # ── Build and fit pipeline ──────────────────────────────────────────
     preprocessor = build_preprocessor()
     pipeline = build_model_pipeline(preprocessor)
 
-    print("Training XGBoost with SMOTE...")
+    logger.info("Training XGBoost with SMOTE...")
     pipeline.fit(X_train, y_train)
 
+    # ── Evaluation ──────────────────────────────────────────────────────
     y_proba = pipeline.predict_proba(X_test)[:, 1]
     y_pred = (y_proba >= 0.5).astype(int)
 
@@ -148,7 +177,7 @@ def train(
         "tpr": tpr.tolist(),
     }
 
-    # Feature importance from XGBoost (on preprocessed feature space)
+    # ── Feature importance ──────────────────────────────────────────────
     fitted_preprocessor = pipeline.named_steps["preprocessor"]
     classifier = pipeline.named_steps["classifier"]
     feature_names = _feature_names_from_preprocessor(fitted_preprocessor)
@@ -170,6 +199,7 @@ def train(
 
     sorted_importance = sorted(aggregated.items(), key=lambda x: x[1], reverse=True)
 
+    # ── Persist artifacts ───────────────────────────────────────────────
     model_path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(pipeline, model_path)
     joblib.dump(fitted_preprocessor, preprocessor_path)
@@ -187,18 +217,23 @@ def train(
     save_model_metadata(metrics, top_features)
     load_customers_from_csv(data_path, sample_size=5000)
 
-    print("\n=== Model Evaluation ===")
-    print(f"AUC-ROC:  {metrics['auc_roc']:.4f}")
-    print(f"Accuracy: {metrics['accuracy']:.4f}")
-    print(f"Precision:{metrics['precision']:.4f}")
-    print(f"Recall:   {metrics['recall']:.4f}")
-    print(f"F1:       {metrics['f1_score']:.4f}")
-    print(f"\nModel saved to {model_path}")
+    # ── Log results ─────────────────────────────────────────────────────
+    logger.info("=== Model Evaluation ===")
+    logger.info("AUC-ROC:   %.4f", metrics["auc_roc"])
+    logger.info("Accuracy:  %.4f", metrics["accuracy"])
+    logger.info("Precision: %.4f", metrics["precision"])
+    logger.info("Recall:    %.4f", metrics["recall"])
+    logger.info("F1:        %.4f", metrics["f1_score"])
+    logger.info("Model saved to %s", model_path)
 
     return metrics
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# CLI Entry Point
+# ═══════════════════════════════════════════════════════════════════════════
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     parser = argparse.ArgumentParser(description="Train cross-sell XGBoost model")
     parser.add_argument("--data", type=str, default=str(RAW_DATA_PATH))
     args = parser.parse_args()

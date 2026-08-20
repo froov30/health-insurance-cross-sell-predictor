@@ -1,8 +1,16 @@
-"""Hypothesis testing for feature selection: chi-square and t-test."""
+"""Hypothesis testing for feature selection: chi-square and t-test.
+
+Ranks all features by statistical significance against the target variable
+and selects the top N predictors for reporting and interpretability.
+"""
+# ═══════════════════════════════════════════════════════════════════════════
+# Imports
+# ═══════════════════════════════════════════════════════════════════════════
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, asdict
+import logging
+from dataclasses import asdict, dataclass
 from typing import Any
 
 import numpy as np
@@ -18,9 +26,19 @@ from src.config import (
     TOP_FEATURES_PATH,
 )
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Module-Level Setup
+# ═══════════════════════════════════════════════════════════════════════════
+logger = logging.getLogger(__name__)
 
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Data Model
+# ═══════════════════════════════════════════════════════════════════════════
 @dataclass
 class FeatureTestResult:
+    """Result of a single statistical hypothesis test on a feature."""
+
     feature: str
     feature_type: str
     test_name: str
@@ -30,7 +48,11 @@ class FeatureTestResult:
     effect_size: float | None = None
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Statistical Tests
+# ═══════════════════════════════════════════════════════════════════════════
 def _cohens_d(group0: np.ndarray, group1: np.ndarray) -> float:
+    """Compute Cohen's d effect size between two groups."""
     n0, n1 = len(group0), len(group1)
     if n0 < 2 or n1 < 2:
         return 0.0
@@ -62,6 +84,7 @@ def run_t_tests(df: pd.DataFrame, target_col: str = TARGET_COLUMN) -> list[Featu
                 effect_size=_cohens_d(g0, g1),
             )
         )
+    logger.info("Completed %d t-tests on numeric features", len(results))
     return results
 
 
@@ -84,9 +107,13 @@ def run_chi_square_tests(df: pd.DataFrame, target_col: str = TARGET_COLUMN) -> l
                 effect_size=float(effect),
             )
         )
+    logger.info("Completed %d chi-square tests on categorical features", len(results))
     return results
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Ranking & Selection
+# ═══════════════════════════════════════════════════════════════════════════
 def rank_features(test_results: list[FeatureTestResult]) -> list[dict[str, Any]]:
     """Rank features by significance and effect size (lower p-value = higher rank)."""
     ranked = sorted(
@@ -123,4 +150,5 @@ def select_top_features(
     with open(save_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
 
+    logger.info("Selected top %d features: %s", top_n, top_features)
     return top_features, ranked

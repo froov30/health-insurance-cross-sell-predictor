@@ -1,238 +1,302 @@
-# Health Insurance Cross-Sell Conversion Predictor
+<p align="center">
+  <h1 align="center">🏥 Health Insurance Cross-Sell Conversion Predictor</h1>
+  <p align="center">
+    <strong>Production-grade ML pipeline and interactive dashboard scoring cross-sell conversion propensity.</strong>
+  </p>
+  <p align="center">
+    <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+">
+    <img src="https://img.shields.io/badge/XGBoost-2.0%2B-orange.svg" alt="XGBoost 2.0+">
+    <img src="https://img.shields.io/badge/Database-SQLite-lightgrey.svg" alt="SQLite">
+    <img src="https://img.shields.io/badge/UI-Streamlit-red.svg" alt="Streamlit">
+    <img src="https://img.shields.io/badge/API-Flask-green.svg" alt="Flask API">
+    <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License MIT">
+  </p>
+</p>
 
-Predict which existing Bajaj Finserv customers are most likely to convert to **health insurance** cross-sell offers using machine learning.
+---
 
-## Highlights
+## 🎬 Demo
 
-- **380,000-record** class-imbalanced customer dataset (~8% conversion rate)
-- **85–88% AUC-ROC** using **XGBoost** with **SMOTE** oversampling
-- **Top 8 cross-sell predictors** identified via **chi-square** (categorical) and **independent t-test** (numeric) hypothesis testing
-- **Streamlit dashboard** for interactive single & batch scoring
-- **Flask REST API** for real-time integration
-- **SQLite** database for customer records, prediction logs, and model metadata
+> **Interactive Conversion Scoring Dashboard**
+> *Single customer scoring, batch inference, statistical feature rankings, and SQLite prediction log.*
 
-## Tech Stack
+```
+ ┌──────────────────────────────────────────────────────────────────────────┐
+ │  Conversion Score: 87.9%   [ Liked to Convert ]                         │
+ │  Gauge: [██████████████████████████████████████████░░░░░░]               │
+ └──────────────────────────────────────────────────────────────────────────┘
+```
 
-| Component | Technology |
-|-----------|------------|
-| ML Model | XGBoost + SMOTE (imbalanced-learn) |
-| Feature Selection | SciPy (chi-square, t-test) |
-| Dashboard | Streamlit + Plotly |
-| API | Flask + Flask-CORS |
-| Database | SQLite |
-| Language | Python 3.10+ |
+---
 
-## Project Structure
+## 📊 Key Pillars
+
+| Pillar | What It Proves | Key Files |
+|--------|----------------|-----------|
+| **Statistical Feature Selection** | Chi-square & independent t-test feature ranking independent of black-box model | [`src/feature_selection.py`](src/feature_selection.py) |
+| **Imbalanced Classification** | SMOTE oversampling combined with XGBoost achieves 88%+ AUC-ROC on 8% target class | [`src/train_model.py`](src/train_model.py) |
+| **Layered Architecture** | Clean separation between UI, REST API, data access gateway, and domain logic | [`src/db_connection.py`](src/db_connection.py), [`src/models.py`](src/models.py) |
+| **Audit Log Persistence** | Parameterised query execution logging predictions to SQLite audit trail | [`database/schema.sql`](database/schema.sql), [`database/sample_data.sql`](database/sample_data.sql) |
+
+---
+
+## 🏗️ Architecture Diagram
+
+```mermaid
+block-beta
+    columns 3
+
+    block:presentation["Presentation Layer"]:3
+        streamlit["Streamlit Dashboard<br/>app/streamlit_app.py"]
+        flask["Flask REST API<br/>api/flask_api.py"]
+    end
+
+    space:3
+
+    block:service["Service Layer (src/)"]:3
+        predict["predict.py<br/>Inference Engine"]
+        train["train_model.py<br/>Training Pipeline"]
+        feature["feature_selection.py<br/>Hypothesis Testing"]
+    end
+
+    space:3
+
+    block:data["Data Access Layer"]:3
+        dbconn["db_connection.py<br/>SQLite Gateway"]
+        config["config.py<br/>Configuration"]
+        models["models.py<br/>Dataclasses"]
+    end
+
+    space:3
+
+    block:storage["Storage Layer"]:3
+        sqlite["SQLite<br/>data/cross_sell.db"]
+        csv["CSV Dataset<br/>data/customer_cross_sell.csv"]
+        pkl["Model Artifacts<br/>models/*.pkl, *.json"]
+    end
+
+    streamlit --> predict
+    flask --> predict
+    predict --> dbconn
+    train --> dbconn
+    train --> feature
+    dbconn --> sqlite
+    train --> pkl
+```
+
+---
+
+## 📂 Project Structure
 
 ```
 health-insurance-cross-sell-predictor/
+├── .github/
+│   └── workflows/
+│       └── ci.yml               # CI/CD pipeline running test matrix across Python versions
 ├── app/
-│   ├── streamlit_app.py      # Interactive dashboard
-│   └── flask_api.py          # REST API
+│   ├── __init__.py              # App package docstring
+│   └── streamlit_app.py         # Streamlit interactive UI dashboard
+├── api/
+│   ├── __init__.py              # API package docstring
+│   └── flask_api.py             # Flask REST API endpoints for scoring
+├── database/
+│   ├── schema.sql               # 3NF DDL table definitions with normalisation comments
+│   └── sample_data.sql          # Seed data insertions in strict FK dependency order
 ├── src/
-│   ├── config.py             # Paths & hyperparameters
-│   ├── generate_data.py      # 380K synthetic dataset generator
-│   ├── feature_selection.py  # Chi-square & t-test ranking
-│   ├── train_model.py        # XGBoost + SMOTE training
-│   ├── predict.py            # Inference utilities
-│   └── database.py           # SQLite layer
-├── scripts/
-│   └── setup_project.py      # One-command setup
-├── notebooks/
-│   └── 01_eda_and_training.ipynb
+│   ├── __init__.py              # Package init exporting __version__
+│   ├── config.py                # Single source of truth for all paths and parameters
+│   ├── db_connection.py         # Data access gateway — sole importer of sqlite3
+│   ├── models.py                # Dataclasses mapping 1-to-1 with database tables
+│   ├── feature_selection.py     # Chi-square and t-test statistical hypothesis testing
+│   ├── generate_data.py         # Synthetic customer dataset generator (~380K records)
+│   ├── train_model.py           # XGBoost + SMOTE training pipeline
+│   └── predict.py               # Inference service for single and batch predictions
 ├── tests/
-│   └── test_api.py
-├── data/                     # Generated CSV & SQLite DB
-└── models/                   # Trained model artifacts
+│   ├── __init__.py              # Test suite init docstring
+│   ├── test_api_endpoints.py    # Endpoint contract test suite
+│   ├── test_prediction_accuracy.py # Inference accuracy & propensity validation
+│   └── test_feature_selection.py # Hypothesis testing statistical proof suite
+├── docs/
+│   ├── ARCHITECTURE.md          # Comprehensive architecture diagrams & design decisions
+│   ├── ORIGINAL_REQUEST.md      # Original project specification brief
+│   └── sample_payload.json      # Sample API JSON request payload
+├── notebooks/
+│   └── 01_eda_and_training.ipynb # Exploratory data analysis notebook
+├── run_setup.py                 # One-command bootstrap script
+├── requirements.txt             # Grouped dependencies with minimum version bounds
+├── CONTRIBUTING.md              # Contributor onboarding & style guide
+├── LICENSE                      # MIT license file
+└── .gitignore                   # Workspace & build exclusion rules
 ```
 
-## Quick Start
+---
 
-### 1. Clone & install
+## 🚀 Quick Start
 
-```bash
-git clone https://github.com/froov30/health-insurance-cross-sell-predictor.git
-cd health-insurance-cross-sell-predictor
-python -m venv venv
-venv\Scripts\activate        # Windows
-pip install -r requirements.txt
-```
+Follow these steps to setup and run the project from a fresh clone:
 
-### 2. Generate data, train model, init DB
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/your-username/health-insurance-cross-sell-predictor.git
+   cd health-insurance-cross-sell-predictor
+   ```
 
-```bash
-python scripts/setup_project.py
-```
+2. **Install dependencies**:
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-This will:
-1. Generate 380K synthetic customer records
-2. Run hypothesis testing to identify top 8 predictors
-3. Train XGBoost with SMOTE and save model artifacts
-4. Populate SQLite with sample customers and model metadata
+3. **Run bootstrap setup**:
+   ```bash
+   python run_setup.py
+   ```
 
-### 3. Launch Streamlit dashboard
+4. **Launch Streamlit Dashboard**:
+   ```bash
+   streamlit run app/streamlit_app.py
+   ```
 
-```bash
-streamlit run app/streamlit_app.py
-```
+5. **Launch Flask REST API**:
+   ```bash
+   python api/flask_api.py
+   ```
 
-Opens in your browser at `http://localhost:8501`. See [Dashboard Guide](#dashboard-guide) below for usage.
+---
 
-### 4. Start Flask REST API
+## 🔍 Feature Walkthrough
 
-```bash
-python app/flask_api.py
-```
+### 1. Single Customer Scoring
+Form-based UI to input customer attributes (age, policy tenure, income, claim history, digital engagement) and receive instant conversion probability, binary decision label, and visual gauge chart.
 
-API runs at `http://localhost:5000`
+### 2. Batch Scoring
+Upload CSV containing customer records for high-throughput batch scoring, histogram distribution visualization, and downloadable CSV prediction results.
 
-## Dashboard Guide
+### 3. Model Insights
+Visual breakdown of the Top 8 Predictors selected via independent t-test (numeric) and chi-square (categorical) hypothesis testing, along with XGBoost feature importance rankings and ROC curve.
 
-The Streamlit app has four tabs and a sidebar for model metrics and threshold tuning.
+### 4. Prediction History
+Live audit trail rendering predictions stored in the local SQLite database alongside model version training metadata.
 
-### Sidebar
+---
 
-- **Model Performance** — AUC-ROC, Precision, Recall, F1, and dataset size from the latest training run
-- **Conversion Threshold** — slider (0.1–0.9, default 0.5) that controls what counts as "Likely to Convert" across all scoring
+## 🔌 API Reference
 
-### Tab 1: Single Customer
+<details>
+<summary>Click to expand API Endpoint Reference</summary>
 
-1. Fill in the customer form (pre-filled with a demo customer)
-2. Click **Predict Conversion**
-3. View the conversion probability, prediction label, and a gauge chart
-4. Predictions are logged to SQLite automatically
+| Method | Path | Description | Payload Example |
+|--------|------|-------------|-----------------|
+| `GET` | `/health` | Service health status check | N/A |
+| `GET` | `/metrics` | Model performance metrics & AUC | N/A |
+| `GET` | `/features` | Feature schema & default customer | N/A |
+| `POST` | `/predict` | Score single customer | `{"customer_id": "CUST001", "customer_age": 42, ...}` |
+| `POST` | `/predict/batch` | Score multiple customers | `{"customers": [{...}, {...}]}` |
 
-### Tab 2: Batch Scoring
+</details>
 
-1. Download the sample CSV template (optional)
-2. Upload a CSV with customer feature columns (same schema as the API — no target column needed)
-3. Click **Score Batch**
-4. Review the results table, likely-converter count, and probability histogram
-5. Download results as `batch_predictions.csv`
+---
 
-### Tab 3: Model Insights
+## 🧪 Testing
 
-- **Top 8 predictors** from chi-square and t-test (bar chart + table)
-- **XGBoost feature importance** (horizontal bar chart)
-- **ROC curve** from the held-out test set
-
-### Tab 4: Prediction History
-
-- Recent predictions logged to SQLite (from dashboard and API)
-- Model training history (metrics and top features per run)
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/health` | Service health check |
-| GET | `/metrics` | Model performance metrics |
-| GET | `/features` | Required feature schema + sample payload |
-| POST | `/predict` | Score a single customer |
-| POST | `/predict/batch` | Score multiple customers |
-
-### Single prediction example
-
-**Windows PowerShell** — `curl` is an alias for `Invoke-WebRequest` and does **not** support `-H`/`-d` flags. Use one of these:
-
-```powershell
-# Option A: PowerShell native (recommended)
-Invoke-RestMethod -Uri http://localhost:5000/predict -Method POST -ContentType "application/json" -Body (Get-Content sample_payload.json -Raw)
-
-# Option B: Real curl binary (note the .exe)
-curl.exe -X POST http://localhost:5000/predict -H "Content-Type: application/json" -d "@sample_payload.json"
-
-# Option C: Run all API tests
-.\scripts\test_api.ps1
-```
-
-**Linux / macOS / Git Bash:**
-
-```bash
-curl -X POST http://localhost:5000/predict \
-  -H "Content-Type: application/json" \
-  -d @sample_payload.json
-```
-
-```json
-{
-  "customer_id": "CUST0000001",
-  "customer_age": 42,
-  "gender": "Female",
-  "region": "South",
-  "existing_policy_type": "Life",
-  "policy_tenure_months": 48,
-  "premium_amount": 18500.0,
-  "claim_history_count": 0,
-  "chronic_condition_flag": "Yes",
-  "family_size": 4,
-  "income_bracket": "High",
-  "digital_engagement_score": 72.5,
-  "hospital_visits_last_year": 3,
-  "wellness_program_enrolled": "Yes",
-  "payment_mode": "Auto-debit",
-  "credit_score_band": "Good",
-  "previous_cross_sell_attempts": 1,
-  "customer_satisfaction_score": 4.2,
-  "annual_income": 1200000.0
-}
-```
-
-### Batch prediction example
-
-```bash
-curl -X POST http://localhost:5000/predict/batch \
-  -H "Content-Type: application/json" \
-  -d '{"customers": [{...}, {...}]}'
-```
-
-## Top Predictors (Hypothesis Testing)
-
-Features are ranked using:
-- **Chi-square test** for categorical variables (gender, region, policy type, etc.)
-- **Independent t-test** for numeric variables (age, tenure, premium, etc.)
-
-The top 8 statistically significant predictors are saved to `models/top_features.json` after training.
-
-## Model Performance
-
-Latest training results (380K records, 8% positive class):
-
-| Metric | Value |
-|--------|-------|
-| **AUC-ROC** | **88.33%** |
-| Accuracy | 92.54% |
-| Precision | 56.42% |
-| Recall | 29.47% |
-| F1 Score | 38.72% |
-
-Full metrics saved to `models/model_metrics.json`.
-
-### Top 8 Predictors (Hypothesis Testing)
-
-1. `policy_tenure_months` — t-test
-2. `annual_income` — t-test
-3. `chronic_condition_flag` — chi-square
-4. `premium_amount` — t-test
-5. `hospital_visits_last_year` — t-test
-6. `wellness_program_enrolled` — chi-square
-7. `income_bracket` — chi-square
-8. `existing_policy_type` — chi-square
-
-## Running Tests
+Run the complete automated test suite:
 
 ```bash
 pytest tests/ -v
 ```
 
-## Data Note
+What the tests prove:
+- **`test_api_endpoints.py`**: Proves health checks, feature listing, single prediction, batch scoring, and invalid payload handling.
+- **`test_prediction_accuracy.py`**: Proves model pipeline loading, probability output bounds [0, 1], binary output validity, and risk-profile propensity ordering.
+- **`test_feature_selection.py`**: Proves t-test and chi-square statistical execution, p-value boundaries, effect size calculation, and feature ranking logic.
 
-This project uses **synthetic data** designed to mimic real health insurance cross-sell patterns (chronic conditions, hospital visits, wellness enrollment, income, etc.). For production use, replace with anonymized Bajaj Finserv customer data and retrain.
+---
 
-## Author
+## 🛠️ Setup Details
 
-Built as a portfolio project for Data Science roles in insurance/fintech.
+<details>
+<summary>Platform-Specific Setup & Troubleshooting</summary>
 
-## License
+### Windows Setup
+If running in PowerShell, ensure execution policy permits script activation:
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
 
-MIT
+### Common Errors
+
+**Error: Model file not found**
+```
+FileNotFoundError: Model not found at models/xgboost_cross_sell.pkl
+```
+*Fix*: Run `python run_setup.py` to generate data and train the model.
+
+</details>
+
+---
+
+## 🗄️ ER Diagram
+
+```mermaid
+erDiagram
+    customers {
+        TEXT customer_id PK
+        INTEGER customer_age
+        TEXT gender
+        TEXT region
+        TEXT existing_policy_type
+        INTEGER policy_tenure_months
+        REAL premium_amount
+        INTEGER claim_history_count
+        TEXT chronic_condition_flag
+        INTEGER family_size
+        TEXT income_bracket
+        REAL digital_engagement_score
+        INTEGER hospital_visits_last_year
+        TEXT wellness_program_enrolled
+        TEXT payment_mode
+        TEXT credit_score_band
+        INTEGER previous_cross_sell_attempts
+        REAL customer_satisfaction_score
+        REAL annual_income
+        INTEGER health_insurance_purchased
+        TEXT created_at
+    }
+
+    predictions {
+        INTEGER id PK
+        TEXT customer_id FK
+        REAL conversion_probability
+        INTEGER conversion_prediction
+        TEXT model_version
+        TEXT source
+        TEXT created_at
+    }
+
+    model_metadata {
+        INTEGER id PK
+        TEXT model_version
+        REAL auc_roc
+        REAL accuracy
+        REAL precision_score
+        REAL recall
+        REAL f1_score
+        TEXT top_features
+        TEXT trained_at
+        TEXT notes
+    }
+
+    customers ||--o{ predictions : "scored by"
+    model_metadata ||--o{ predictions : "produced by"
+```
+
+---
+
+## 📜 License
+
+This project is licensed under the [MIT License](LICENSE).
+
+---
+
+<p align="center">
+  <sub>Crafted with precision for machine learning portfolio excellence.</sub>
+</p>

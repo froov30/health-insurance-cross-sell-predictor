@@ -1,7 +1,15 @@
-"""Inference utilities for cross-sell conversion scoring."""
+"""Inference utilities for cross-sell conversion scoring.
+
+Provides the ``CrossSellPredictor`` class that loads a trained XGBoost
+pipeline and scores customers for health insurance cross-sell conversion.
+"""
+# ═══════════════════════════════════════════════════════════════════════════
+# Imports
+# ═══════════════════════════════════════════════════════════════════════════
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -19,20 +27,30 @@ from src.config import (
     TOP_FEATURES_PATH,
 )
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Module-Level Setup
+# ═══════════════════════════════════════════════════════════════════════════
+logger = logging.getLogger(__name__)
 
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Predictor
+# ═══════════════════════════════════════════════════════════════════════════
 class CrossSellPredictor:
     """Load trained pipeline and score customers."""
 
-    def __init__(self, model_path: Path = MODEL_PATH):
+    def __init__(self, model_path: Path = MODEL_PATH) -> None:
         if not model_path.exists():
             raise FileNotFoundError(
-                f"Model not found at {model_path}. Run: python -m src.train_model"
+                f"Model not found at {model_path}. Run: python run_setup.py"
             )
         self.pipeline = joblib.load(model_path)
         self.model_version = "v1.0"
         self._load_metadata()
+        logger.info("CrossSellPredictor loaded (version %s)", self.model_version)
 
     def _load_metadata(self) -> None:
+        """Load model metrics, top features, and feature importance from disk."""
         self.metrics: dict[str, Any] = {}
         self.top_features: list[str] = []
         self.feature_importance: list[dict] = []
@@ -52,10 +70,12 @@ class CrossSellPredictor:
                 self.feature_importance = json.load(f)
 
     def _prepare_input(self, record: dict[str, Any]) -> pd.DataFrame:
+        """Extract expected features from a customer record."""
         row = {feat: record.get(feat) for feat in ALL_FEATURES}
         return pd.DataFrame([row])
 
     def predict_one(self, record: dict[str, Any], threshold: float = 0.5) -> dict[str, Any]:
+        """Score a single customer for conversion probability."""
         X = self._prepare_input(record)
         proba = float(self.pipeline.predict_proba(X)[0, 1])
         pred = int(proba >= threshold)
@@ -69,6 +89,7 @@ class CrossSellPredictor:
         }
 
     def predict_batch(self, records: list[dict[str, Any]], threshold: float = 0.5) -> list[dict[str, Any]]:
+        """Score multiple customers in one call."""
         if not records:
             return []
         df = pd.DataFrame(records)
@@ -93,11 +114,15 @@ class CrossSellPredictor:
         return results
 
     def predict_from_dataframe(self, df: pd.DataFrame, threshold: float = 0.5) -> pd.DataFrame:
+        """Score a DataFrame of customers and return results as DataFrame."""
         records = df.to_dict(orient="records")
         results = self.predict_batch(records, threshold=threshold)
         return pd.DataFrame(results)
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Demo Helper
+# ═══════════════════════════════════════════════════════════════════════════
 def get_default_customer() -> dict[str, Any]:
     """Sample customer payload for demos."""
     return {

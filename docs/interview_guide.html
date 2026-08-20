@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Health Insurance Cross-Sell Predictor — Bajaj Finserv Interview Guide</title>
+  <style>
+    :root { --primary: #143d6d; --accent: #1a5f9e; --text: #222; --muted: #555; }
+    * { box-sizing: border-box; }
+    body { font-family: "Segoe UI", Calibri, Arial, sans-serif; line-height: 1.55; color: var(--text); max-width: 900px; margin: 0 auto; padding: 40px 48px; }
+    h1 { color: var(--primary); font-size: 2rem; border-bottom: 3px solid var(--accent); padding-bottom: 12px; }
+    h2 { color: var(--primary); font-size: 1.35rem; margin-top: 2rem; page-break-after: avoid; }
+    h3 { color: var(--accent); font-size: 1.05rem; margin-top: 1.25rem; page-break-after: avoid; }
+    p { margin: 0.6rem 0; }
+    ul, ol { margin: 0.5rem 0 0.5rem 1.25rem; }
+    li { margin: 0.35rem 0; }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.92rem; }
+    th, td { border: 1px solid #ccc; padding: 8px 10px; text-align: left; }
+    th { background: #e8f0f8; color: var(--primary); }
+    .cover { text-align: center; padding: 60px 0 40px; page-break-after: always; }
+    .cover h1 { border: none; font-size: 2.2rem; }
+    .cover .sub { font-size: 1.15rem; color: var(--muted); margin-top: 1rem; }
+    .cover .meta { margin-top: 2rem; font-size: 0.95rem; color: var(--muted); }
+    .highlight { background: #f0f6fc; border-left: 4px solid var(--accent); padding: 12px 16px; margin: 1rem 0; }
+    .qa { margin: 1rem 0; padding: 10px 14px; background: #fafafa; border-radius: 6px; page-break-inside: avoid; }
+    .qa strong { color: var(--primary); }
+    code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-size: 0.9em; }
+    pre { background: #f4f4f4; padding: 12px; overflow-x: auto; font-size: 0.85rem; border-radius: 4px; }
+    .page-break { page-break-before: always; }
+    @media print {
+      body { padding: 20px 30px; font-size: 11pt; }
+      h2 { page-break-before: always; }
+      h2:first-of-type { page-break-before: avoid; }
+      .no-print { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Health Insurance Cross-Sell<br>Conversion Predictor</h1>
+  <p class="sub">Complete Project Guide for<br><strong>Bajaj Finserv Data Science Interview</strong></p>
+  <p class="meta">
+    Python &bull; XGBoost &bull; SMOTE &bull; Streamlit &bull; Flask &bull; SQLite<br>
+    GitHub: <code>github.com/froov30/health-insurance-cross-sell-predictor</code>
+  </p>
+  <p class="no-print" style="margin-top:2rem;color:#c00;">
+    <strong>To save as PDF:</strong> Press Ctrl+P &rarr; Destination: Save as PDF &rarr; Save
+  </p>
+</div>
+
+<h2>1. Executive Summary</h2>
+<p>This project predicts which <strong>existing insurance/financial services customers</strong> are most likely to purchase <strong>health insurance</strong> when offered a cross-sell campaign. It is designed for contexts like <strong>Bajaj Finserv Health</strong>, where targeting high-propensity customers reduces marketing cost and improves campaign ROI.</p>
+
+<div class="highlight">
+  <strong>One-line pitch:</strong> "I built an end-to-end cross-sell conversion model on 380K imbalanced customer records, used chi-square and t-test hypothesis testing to identify key drivers, trained XGBoost with SMOTE achieving 88% AUC-ROC, and deployed it via Streamlit and Flask API for real-time scoring."
+</div>
+
+<table>
+  <tr><th>Aspect</th><th>Detail</th></tr>
+  <tr><td>Problem type</td><td>Binary classification (converted vs not)</td></tr>
+  <tr><td>Target variable</td><td><code>health_insurance_purchased</code> (1/0)</td></tr>
+  <tr><td>Dataset size</td><td>380,000 records</td></tr>
+  <tr><td>Class imbalance</td><td>8% positive (30,400 converters)</td></tr>
+  <tr><td>AUC-ROC</td><td><strong>88.33%</strong></td></tr>
+  <tr><td>Data source</td><td>Synthetic (portfolio project; pipeline ready for real data)</td></tr>
+</table>
+
+<h2>2. Business Context — Bajaj Finserv</h2>
+<h3>Why Cross-Sell Matters</h3>
+<p>Bajaj Finserv operates across lending, insurance, and wealth. Acquiring a new customer costs 5–10x more than selling an additional product to an existing customer. Health insurance cross-sell to customers who already hold life, motor, or home policies is a high-margin growth lever.</p>
+
+<h3>Business Value of This Model</h3>
+<ul>
+  <li><strong>Reduce wasted outreach</strong> — don't call 349,600 low-propensity customers</li>
+  <li><strong>Prioritize campaigns</strong> — rank customers by conversion probability; target top decile</li>
+  <li><strong>Explainability</strong> — statistical tests show <em>why</em> customers convert (regulatory trust)</li>
+  <li><strong>System integration</strong> — Flask API plugs into CRM, call center dialers, email automation</li>
+</ul>
+
+<h3>How to Position in Interview</h3>
+<p>Be transparent: data is <strong>synthetic</strong>, engineered to mimic health-insurance cross-sell signals. Emphasize that the <strong>architecture is production-ready</strong> — swapping in anonymized Bajaj customer data requires retraining, not redesign.</p>
+
+<h2>3. Dataset & Features</h2>
+<h3>Dataset Characteristics</h3>
+<ul>
+  <li>380,000 customer records generated by <code>src/generate_data.py</code></li>
+  <li>8% conversion rate (class-imbalanced, realistic for cold cross-sell)</li>
+  <li>Stored in <code>data/customer_cross_sell.csv</code></li>
+  <li><strong>Not from Kaggle</strong> — custom synthetic data for portfolio demonstration</li>
+</ul>
+
+<h3>How the Synthetic Target Was Built</h3>
+<p>A latent <strong>logit model</strong> assigns conversion probability using realistic drivers: chronic conditions (+0.85), wellness enrollment (+0.55), hospital visits (+0.45), income (+0.35), credit score (+0.30), life policy (+0.28), digital engagement (+0.25), etc. Gaussian noise is added. The top 8% by probability are labeled positive.</p>
+
+<h3>All 18 Input Features</h3>
+<table>
+  <tr><th>Type</th><th>Feature</th><th>Description</th></tr>
+  <tr><td>Numeric</td><td>customer_age</td><td>Age in years (22–68)</td></tr>
+  <tr><td>Numeric</td><td>policy_tenure_months</td><td>Months with existing policy</td></tr>
+  <tr><td>Numeric</td><td>premium_amount</td><td>Current premium (INR)</td></tr>
+  <tr><td>Numeric</td><td>claim_history_count</td><td>Number of past claims</td></tr>
+  <tr><td>Numeric</td><td>family_size</td><td>Household size</td></tr>
+  <tr><td>Numeric</td><td>digital_engagement_score</td><td>App/web engagement (0–100)</td></tr>
+  <tr><td>Numeric</td><td>hospital_visits_last_year</td><td>Healthcare utilization signal</td></tr>
+  <tr><td>Numeric</td><td>previous_cross_sell_attempts</td><td>Past campaign exposures</td></tr>
+  <tr><td>Numeric</td><td>customer_satisfaction_score</td><td>NPS-like score (1–5)</td></tr>
+  <tr><td>Numeric</td><td>annual_income</td><td>Annual income (INR)</td></tr>
+  <tr><td>Categorical</td><td>gender</td><td>Male / Female</td></tr>
+  <tr><td>Categorical</td><td>region</td><td>North, South, East, West, Central</td></tr>
+  <tr><td>Categorical</td><td>existing_policy_type</td><td>Life, Motor, Home, Travel, Personal Loan</td></tr>
+  <tr><td>Categorical</td><td>chronic_condition_flag</td><td>Yes / No</td></tr>
+  <tr><td>Categorical</td><td>income_bracket</td><td>Low, Medium, High, Premium</td></tr>
+  <tr><td>Categorical</td><td>wellness_program_enrolled</td><td>Yes / No</td></tr>
+  <tr><td>Categorical</td><td>payment_mode</td><td>Auto-debit, Credit Card, UPI, Cash/Cheque</td></tr>
+  <tr><td>Categorical</td><td>credit_score_band</td><td>Poor, Fair, Good, Excellent</td></tr>
+</table>
+
+<h2>4. End-to-End Pipeline</h2>
+<pre>python scripts/setup_project.py</pre>
+<ol>
+  <li><strong>Generate data</strong> — 380K CSV with 8% positive rate</li>
+  <li><strong>Feature selection</strong> — chi-square + t-test on all 18 features → top 8 saved</li>
+  <li><strong>Train model</strong> — preprocess → SMOTE (train only) → XGBoost → evaluate</li>
+  <li><strong>Persist artifacts</strong> — .pkl model, metrics JSON, feature importance, SQLite DB</li>
+  <li><strong>Deploy</strong> — Streamlit dashboard + Flask REST API</li>
+</ol>
+
+<h3>Train/Test Split</h3>
+<ul>
+  <li>80/20 stratified split (<code>random_state=42</code>)</li>
+  <li>Train: 304,000 | Test: 76,000 (6,080 positives in test)</li>
+  <li><strong>SMOTE applied ONLY on training data</strong> — prevents data leakage</li>
+</ul>
+
+<h2>5. Feature Selection — Hypothesis Testing</h2>
+<p>Before modeling, every feature is statistically tested against the target. This provides interpretability <em>independent</em> of the black-box model.</p>
+
+<h3>Independent T-Test (Numeric Features)</h3>
+<p>Compares mean of each numeric feature between converters (y=1) and non-converters (y=0). Uses Welch's t-test (<code>equal_var=False</code>). Effect size: <strong>Cohen's d</strong>. Null hypothesis: no difference in means. Reject if p &lt; 0.05.</p>
+
+<h3>Chi-Square Test (Categorical Features)</h3>
+<p>Builds contingency table (feature category × target). Tests independence. Effect size: <strong>Cramér's V</strong>. Reject independence if p &lt; 0.05.</p>
+
+<h3>Top 8 Predictors (Your Results)</h3>
+<table>
+  <tr><th>Rank</th><th>Feature</th><th>Test</th><th>Effect Size</th></tr>
+  <tr><td>1</td><td>policy_tenure_months</td><td>t-test</td><td>Cohen's d = 0.35</td></tr>
+  <tr><td>2</td><td>annual_income</td><td>t-test</td><td>0.34</td></tr>
+  <tr><td>3</td><td>chronic_condition_flag</td><td>chi-square</td><td>0.31</td></tr>
+  <tr><td>4</td><td>premium_amount</td><td>t-test</td><td>—</td></tr>
+  <tr><td>5</td><td>hospital_visits_last_year</td><td>t-test</td><td>—</td></tr>
+  <tr><td>6</td><td>wellness_program_enrolled</td><td>chi-square</td><td>—</td></tr>
+  <tr><td>7</td><td>income_bracket</td><td>chi-square</td><td>—</td></tr>
+  <tr><td>8</td><td>existing_policy_type</td><td>chi-square</td><td>—</td></tr>
+</table>
+<p><em>Note: XGBoost trains on all 18 features. Top 8 are for explanation/reporting.</em></p>
+
+<h2>6. Modeling — XGBoost + SMOTE</h2>
+<h3>Why XGBoost?</h3>
+<ul>
+  <li>State-of-the-art for tabular/structured data</li>
+  <li>Captures non-linear relationships and feature interactions</li>
+  <li>Built-in regularization (gamma, alpha, lambda)</li>
+  <li>Fast on large data with <code>tree_method='hist'</code></li>
+</ul>
+
+<h3>Why SMOTE?</h3>
+<p>With 8% positives, a naive model predicts "no" for everyone → 92% accuracy but <strong>zero business value</strong>. SMOTE creates synthetic minority samples by interpolating between k-nearest neighbors in feature space. Applied only on training data inside the pipeline.</p>
+
+<h3>Preprocessing</h3>
+<ul>
+  <li><strong>Numeric:</strong> StandardScaler (zero mean, unit variance)</li>
+  <li><strong>Categorical:</strong> OneHotEncoder (<code>handle_unknown='ignore'</code>)</li>
+  <li>Combined via sklearn <code>ColumnTransformer</code></li>
+</ul>
+
+<h3>Pipeline Order</h3>
+<pre>Preprocessor → SMOTE → XGBoostClassifier</pre>
+
+<h3>XGBoost Hyperparameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Value</th><th>Purpose</th></tr>
+  <tr><td>n_estimators</td><td>220</td><td>Number of trees</td></tr>
+  <tr><td>max_depth</td><td>5</td><td>Tree depth (prevents overfitting)</td></tr>
+  <tr><td>learning_rate</td><td>0.07</td><td>Shrinkage per tree</td></tr>
+  <tr><td>subsample</td><td>0.82</td><td>Row sampling per tree</td></tr>
+  <tr><td>colsample_bytree</td><td>0.80</td><td>Column sampling per tree</td></tr>
+  <tr><td>min_child_weight</td><td>4</td><td>Minimum samples per leaf</td></tr>
+  <tr><td>gamma</td><td>0.15</td><td>Min loss reduction for split</td></tr>
+  <tr><td>reg_alpha / reg_lambda</td><td>0.2 / 1.2</td><td>L1/L2 regularization</td></tr>
+  <tr><td>eval_metric</td><td>auc</td><td>Optimization target</td></tr>
+</table>
+
+<h2>7. Evaluation Metrics</h2>
+<table>
+  <tr><th>Metric</th><th>Value</th><th>Interpretation</th></tr>
+  <tr><td><strong>AUC-ROC</strong></td><td><strong>88.33%</strong></td><td>Strong ranking ability (primary metric)</td></tr>
+  <tr><td>Accuracy</td><td>92.54%</td><td>Misleading alone due to imbalance</td></tr>
+  <tr><td>Precision</td><td>56.42%</td><td>Of predicted converters, 56% actually convert</td></tr>
+  <tr><td>Recall</td><td>29.47%</td><td>Catches 30% of all actual converters</td></tr>
+  <tr><td>F1 Score</td><td>38.72%</td><td>Harmonic mean of precision & recall</td></tr>
+</table>
+
+<h3>Why AUC-ROC Over Accuracy?</h3>
+<p>A model predicting all zeros gets 92% accuracy but 0% recall on converters. AUC measures whether high-risk customers rank above low-risk — threshold-independent and robust to imbalance.</p>
+
+<h3>Precision-Recall Tradeoff</h3>
+<p>At threshold 0.5, the model is conservative. For marketing campaigns, <strong>lower the threshold</strong> (e.g., 0.3) to catch more converters (higher recall) at the cost of more false positives. Adjustable in Streamlit sidebar and API.</p>
+
+<h2>8. Tech Stack Implementation</h2>
+<table>
+  <tr><th>Component</th><th>Technology</th><th>Role in Project</th></tr>
+  <tr><td>Language</td><td>Python 3.10+</td><td>Entire pipeline</td></tr>
+  <tr><td>Data</td><td>pandas, numpy</td><td>Manipulation, synthetic generation</td></tr>
+  <tr><td>ML</td><td>scikit-learn</td><td>Preprocessing, metrics, split</td></tr>
+  <tr><td>ML</td><td>XGBoost</td><td>Gradient boosted classifier</td></tr>
+  <tr><td>Imbalance</td><td>imbalanced-learn</td><td>SMOTE in pipeline</td></tr>
+  <tr><td>Statistics</td><td>scipy.stats</td><td>Chi-square, t-test</td></tr>
+  <tr><td>Serialization</td><td>joblib</td><td>Model .pkl files</td></tr>
+  <tr><td>Dashboard</td><td>Streamlit + Plotly</td><td>Interactive UI (port 8501)</td></tr>
+  <tr><td>API</td><td>Flask + Flask-CORS</td><td>REST endpoints (port 5000)</td></tr>
+  <tr><td>Database</td><td>SQLite</td><td>Prediction audit trail</td></tr>
+  <tr><td>Viz</td><td>matplotlib, seaborn</td><td>Notebook EDA</td></tr>
+  <tr><td>Testing</td><td>pytest</td><td>4 API unit tests</td></tr>
+</table>
+
+<h2>9. Streamlit Dashboard Usage</h2>
+<pre>streamlit run app/streamlit_app.py</pre>
+<p>Opens at <code>http://localhost:8501</code></p>
+<ul>
+  <li><strong>Sidebar:</strong> Live AUC, precision, recall, F1; conversion threshold slider (0.1–0.9)</li>
+  <li><strong>Tab 1 — Single Customer:</strong> Form with 18 fields → Predict → gauge chart + probability</li>
+  <li><strong>Tab 2 — Batch Scoring:</strong> Upload CSV → score all rows → histogram + download results</li>
+  <li><strong>Tab 3 — Model Insights:</strong> Top 8 predictors chart, XGBoost importance, ROC curve</li>
+  <li><strong>Tab 4 — Prediction History:</strong> SQLite logs from dashboard + API</li>
+</ul>
+
+<h2>10. Flask REST API Usage</h2>
+<pre>python app/flask_api.py</pre>
+<table>
+  <tr><th>Method</th><th>Endpoint</th><th>Description</th></tr>
+  <tr><td>GET</td><td>/health</td><td>Service health check</td></tr>
+  <tr><td>GET</td><td>/metrics</td><td>Model AUC, precision, recall, top features</td></tr>
+  <tr><td>GET</td><td>/features</td><td>Required input schema + sample JSON</td></tr>
+  <tr><td>POST</td><td>/predict</td><td>Score single customer (18 features in JSON body)</td></tr>
+  <tr><td>POST</td><td>/predict/batch</td><td>Score multiple customers ({ "customers": [...] })</td></tr>
+</table>
+<p><strong>Windows PowerShell:</strong> Use <code>.\scripts\test_api.ps1</code> or <code>Invoke-RestMethod</code> — not <code>curl -H</code> (alias issue).</p>
+
+<h3>API Response Example</h3>
+<pre>{
+  "customer_id": "CUST0000001",
+  "conversion_probability": 0.8791,
+  "conversion_prediction": 1,
+  "conversion_label": "Likely to Convert",
+  "model_version": "v1.0",
+  "threshold": 0.5
+}</pre>
+
+<h2>11. SQLite Database</h2>
+<table>
+  <tr><th>Table</th><th>Purpose</th></tr>
+  <tr><td>customers</td><td>5,000 sample customer records</td></tr>
+  <tr><td>predictions</td><td>Every score logged: customer_id, probability, label, source, timestamp</td></tr>
+  <tr><td>model_metadata</td><td>Training metrics and top features per model version</td></tr>
+</table>
+
+<h2>12. Project Code Map</h2>
+<table>
+  <tr><th>File</th><th>Purpose</th></tr>
+  <tr><td>src/config.py</td><td>Paths, feature lists, hyperparameters</td></tr>
+  <tr><td>src/generate_data.py</td><td>Synthetic 380K dataset</td></tr>
+  <tr><td>src/feature_selection.py</td><td>Chi-square, t-test, top-8 ranking</td></tr>
+  <tr><td>src/train_model.py</td><td>Full training pipeline</td></tr>
+  <tr><td>src/predict.py</td><td>CrossSellPredictor inference class</td></tr>
+  <tr><td>src/database.py</td><td>SQLite operations</td></tr>
+  <tr><td>app/streamlit_app.py</td><td>Dashboard UI</td></tr>
+  <tr><td>app/flask_api.py</td><td>REST API endpoints</td></tr>
+  <tr><td>models/xgboost_cross_sell.pkl</td><td>Saved full pipeline</td></tr>
+</table>
+
+<h2>13. Interview Q&amp;A — Must Know</h2>
+
+<div class="qa"><strong>Q: What problem does this solve?</strong><br>A: Predicts which existing customers will buy health insurance on cross-sell, so marketing targets high-propensity customers instead of everyone.</div>
+<div class="qa"><strong>Q: Why is this hard?</strong><br>A: Only 8% convert — severe class imbalance. A naive model gets high accuracy but zero business value.</div>
+<div class="qa"><strong>Q: Is the data real?</strong><br>A: Synthetic, designed to mimic insurance cross-sell patterns. Pipeline is production-ready for real anonymized Bajaj data.</div>
+<div class="qa"><strong>Q: Why XGBoost over logistic regression?</strong><br>A: Non-linear relationships, feature interactions, superior tabular performance. Logistic regression could be a baseline.</div>
+<div class="qa"><strong>Q: What is SMOTE?</strong><br>A: Synthetic Minority Over-sampling — creates synthetic positive samples. Prevents model ignoring rare class. Train set only.</div>
+<div class="qa"><strong>Q: SMOTE vs class weights?</strong><br>A: SMOTE adds synthetic samples; class weights penalize minority misclassification. Both address imbalance.</div>
+<div class="qa"><strong>Q: Explain chi-square here.</strong><br>A: Tests if categorical feature distribution differs between converters and non-converters. Low p-value = associated with conversion.</div>
+<div class="qa"><strong>Q: Explain t-test here.</strong><br>A: Tests if numeric feature mean differs between groups. Cohen's d measures practical effect size.</div>
+<div class="qa"><strong>Q: What is data leakage and how did you avoid it?</strong><br>A: SMOTE only on train. Test set never oversampled. Stratified split preserves class ratio.</div>
+<div class="qa"><strong>Q: Why is recall only 29%?</strong><br>A: Default threshold 0.5 with imbalance favors precision. Lower threshold for campaigns needing higher recall.</div>
+<div class="qa"><strong>Q: Why Streamlit AND Flask?</strong><br>A: Streamlit for analysts/demos. Flask for CRM/system integration. Same model, different consumers.</div>
+<div class="qa"><strong>Q: Why SQLite?</strong><br>A: Lightweight audit trail. Production would use PostgreSQL or cloud warehouse.</div>
+<div class="qa"><strong>Q: How is the model saved?</strong><br>A: Full pipeline serialized via joblib (.pkl). CrossSellPredictor loads at startup.</div>
+<div class="qa"><strong>Q: How would you deploy to production?</strong><br>A: Dockerize Flask, deploy on AWS/GCP, MLflow for versioning, monitor drift and AUC over time.</div>
+<div class="qa"><strong>Q: Did you use only top 8 features for modeling?</strong><br>A: No. Top 8 from hypothesis testing are for interpretation. XGBoost uses all 18.</div>
+<div class="qa"><strong>Q: Cross-sell vs upsell?</strong><br>A: Cross-sell = different product (health to life holder). Upsell = higher tier of same product.</div>
+<div class="qa"><strong>Q: What would you improve?</strong><br>A: SHAP explainability, hyperparameter tuning (Optuna), probability calibration, A/B testing, real Bajaj data, fairness audit.</div>
+
+<h2>14. Limitations &amp; Future Work</h2>
+<ul>
+  <li>Synthetic data — metrics may not generalize to real customers</li>
+  <li>No cross-validation hyperparameter tuning</li>
+  <li>No per-prediction SHAP/LIME explanations</li>
+  <li>No uplift/causal modeling for campaign impact</li>
+  <li>No production monitoring or drift detection</li>
+  <li>Low recall at default threshold — needs business-driven threshold tuning</li>
+</ul>
+
+<h2>15. 5-Minute Demo Script</h2>
+<ol>
+  <li>Show GitHub repo structure (30 sec)</li>
+  <li>Streamlit → Model Insights → ROC curve + top 8 predictors (1 min)</li>
+  <li>Single Customer → set chronic condition Yes → predict → gauge (1 min)</li>
+  <li>Flask <code>/metrics</code> and <code>POST /predict</code> with sample_payload.json (1 min)</li>
+  <li>Business framing: target top 20% probability for campaigns (1 min)</li>
+</ol>
+
+<div class="highlight">
+  <strong>Closing statement:</strong> "This project demonstrates the full data science lifecycle — problem framing, feature engineering, statistical analysis, imbalanced classification, evaluation, and deployment. I'm ready to adapt this pipeline to Bajaj Finserv Health's real customer data and business constraints."
+</div>
+
+</body>
+</html>

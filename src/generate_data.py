@@ -1,5 +1,15 @@
-"""Generate synthetic health insurance cross-sell customer dataset (~380K records)."""
+"""Generate synthetic health insurance cross-sell customer dataset (~380K records).
+
+Creates a realistic, class-imbalanced dataset with engineered signal in features
+to simulate health insurance cross-sell conversion patterns.
+"""
+# ═══════════════════════════════════════════════════════════════════════════
+# Imports
+# ═══════════════════════════════════════════════════════════════════════════
+from __future__ import annotations
+
 import argparse
+import logging
 from pathlib import Path
 
 import numpy as np
@@ -8,24 +18,37 @@ import pandas as pd
 from src.config import (
     ALL_FEATURES,
     CATEGORICAL_FEATURES,
+    CUSTOMER_ID_COLUMN,
     DATASET_SIZE,
     NUMERIC_FEATURES,
     POSITIVE_CLASS_RATE,
     RANDOM_SEED,
     RAW_DATA_PATH,
     TARGET_COLUMN,
-    CUSTOMER_ID_COLUMN,
 )
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Module-Level Setup
+# ═══════════════════════════════════════════════════════════════════════════
+logger = logging.getLogger(__name__)
 
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Helpers
+# ═══════════════════════════════════════════════════════════════════════════
 def _sigmoid(x: np.ndarray) -> np.ndarray:
+    """Standard sigmoid activation function."""
     return 1.0 / (1.0 + np.exp(-x))
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Dataset Generation
+# ═══════════════════════════════════════════════════════════════════════════
 def generate_dataset(n_rows: int = DATASET_SIZE, seed: int = RANDOM_SEED) -> pd.DataFrame:
     """Create a realistic, class-imbalanced cross-sell dataset with signal in features."""
     rng = np.random.default_rng(seed)
 
+    # ── Categorical features ────────────────────────────────────────────
     gender = rng.choice(["Male", "Female"], size=n_rows, p=[0.52, 0.48])
     region = rng.choice(
         ["North", "South", "East", "West", "Central"],
@@ -55,6 +78,7 @@ def generate_dataset(n_rows: int = DATASET_SIZE, seed: int = RANDOM_SEED) -> pd.
         p=[0.12, 0.28, 0.40, 0.20],
     )
 
+    # ── Numeric features ────────────────────────────────────────────────
     customer_age = rng.integers(22, 68, size=n_rows)
     policy_tenure_months = rng.integers(1, 180, size=n_rows)
     family_size = rng.integers(1, 7, size=n_rows)
@@ -70,7 +94,7 @@ def generate_dataset(n_rows: int = DATASET_SIZE, seed: int = RANDOM_SEED) -> pd.
     digital_engagement_score = rng.beta(2.5, 2.0, size=n_rows) * 100
     customer_satisfaction_score = rng.normal(3.8, 0.7, size=n_rows).clip(1, 5)
 
-    # Latent conversion propensity — features below become top predictors
+    # ── Latent conversion propensity ────────────────────────────────────
     chronic_yes = (chronic_condition_flag == "Yes").astype(float)
     wellness_yes = (wellness_program_enrolled == "Yes").astype(float)
     high_income = np.isin(income_bracket, ["High", "Premium"]).astype(float)
@@ -101,6 +125,7 @@ def generate_dataset(n_rows: int = DATASET_SIZE, seed: int = RANDOM_SEED) -> pd.
     threshold = np.quantile(prob, 1 - POSITIVE_CLASS_RATE)
     target = (prob >= threshold).astype(int)
 
+    # ── Assemble DataFrame ──────────────────────────────────────────────
     df = pd.DataFrame(
         {
             CUSTOMER_ID_COLUMN: [f"CUST{str(i + 1).zfill(7)}" for i in range(n_rows)],
@@ -126,20 +151,27 @@ def generate_dataset(n_rows: int = DATASET_SIZE, seed: int = RANDOM_SEED) -> pd.
         }
     )
 
-    return df[ [CUSTOMER_ID_COLUMN] + ALL_FEATURES + [TARGET_COLUMN] ]
+    return df[[CUSTOMER_ID_COLUMN] + ALL_FEATURES + [TARGET_COLUMN]]
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Save to Disk
+# ═══════════════════════════════════════════════════════════════════════════
 def save_dataset(output_path: Path = RAW_DATA_PATH, n_rows: int = DATASET_SIZE) -> pd.DataFrame:
+    """Generate and save the synthetic dataset to CSV."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     df = generate_dataset(n_rows=n_rows)
     df.to_csv(output_path, index=False)
     positive_rate = df[TARGET_COLUMN].mean()
-    print(f"Saved {len(df):,} records to {output_path}")
-    print(f"Positive class rate: {positive_rate:.2%}")
+    logger.info("Saved %d records to %s (positive rate: %.2f%%)", len(df), output_path, positive_rate * 100)
     return df
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# CLI Entry Point
+# ═══════════════════════════════════════════════════════════════════════════
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     parser = argparse.ArgumentParser(description="Generate cross-sell customer dataset")
     parser.add_argument("--rows", type=int, default=DATASET_SIZE)
     parser.add_argument("--output", type=str, default=str(RAW_DATA_PATH))

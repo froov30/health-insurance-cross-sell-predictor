@@ -1,17 +1,38 @@
-"""Flask REST API for real-time cross-sell conversion scoring."""
+"""Flask REST API for real-time cross-sell conversion scoring.
+
+Endpoints
+---------
+GET  /health          — Service health check
+GET  /metrics         — Model performance metrics
+GET  /features        — Required feature schema and sample payload
+POST /predict         — Score a single customer
+POST /predict/batch   — Score multiple customers in one request
+"""
+# ═══════════════════════════════════════════════════════════════════════════
+# Imports
+# ═══════════════════════════════════════════════════════════════════════════
+from __future__ import annotations
+
+import logging
 import sys
 from pathlib import Path
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
+# ── Path bootstrap ──────────────────────────────────────────────────────────
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.config import ALL_FEATURES, METRICS_PATH, TARGET_COLUMN
-from src.database import save_prediction
+from src.db_connection import save_prediction
 from src.predict import CrossSellPredictor, get_default_customer
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Application Setup
+# ═══════════════════════════════════════════════════════════════════════════
+logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 CORS(app)
@@ -20,19 +41,25 @@ predictor: CrossSellPredictor | None = None
 
 
 def get_predictor() -> CrossSellPredictor:
+    """Lazy-load the trained model pipeline."""
     global predictor
     if predictor is None:
         predictor = CrossSellPredictor()
     return predictor
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Health & Metadata Endpoints
+# ═══════════════════════════════════════════════════════════════════════════
 @app.route("/health", methods=["GET"])
 def health():
+    """Service health check."""
     return jsonify({"status": "healthy", "service": "cross-sell-predictor"})
 
 
 @app.route("/metrics", methods=["GET"])
 def metrics():
+    """Return model performance metrics."""
     import json
 
     if not METRICS_PATH.exists():
@@ -55,6 +82,7 @@ def metrics():
 
 @app.route("/features", methods=["GET"])
 def features():
+    """Return required feature schema and a sample payload."""
     return jsonify(
         {
             "required_features": ALL_FEATURES,
@@ -64,6 +92,9 @@ def features():
     )
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Prediction Endpoints
+# ═══════════════════════════════════════════════════════════════════════════
 @app.route("/predict", methods=["POST"])
 def predict_single():
     """Score a single customer for health insurance cross-sell conversion."""
@@ -79,6 +110,7 @@ def predict_single():
     try:
         result = get_predictor().predict_one(payload, threshold=threshold)
     except Exception as exc:
+        logger.exception("Prediction failed for single customer")
         return jsonify({"error": str(exc)}), 500
 
     save_prediction(
@@ -112,6 +144,7 @@ def predict_batch():
     try:
         results = get_predictor().predict_batch(customers, threshold=threshold)
     except Exception as exc:
+        logger.exception("Batch prediction failed")
         return jsonify({"error": str(exc)}), 500
 
     for r in results:
@@ -133,5 +166,8 @@ def predict_batch():
     )
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Entry Point
+# ═══════════════════════════════════════════════════════════════════════════
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=False)

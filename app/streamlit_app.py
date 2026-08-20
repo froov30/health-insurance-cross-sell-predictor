@@ -1,4 +1,12 @@
-"""Streamlit dashboard for health insurance cross-sell conversion scoring."""
+"""Streamlit dashboard for health insurance cross-sell conversion scoring.
+
+Interactive UI with four tabs: Single Customer scoring, Batch Scoring,
+Model Insights (hypothesis tests, feature importance, ROC curve), and
+Prediction History (SQLite audit log).
+"""
+# ═══════════════════════════════════════════════════════════════════════════
+# Imports
+# ═══════════════════════════════════════════════════════════════════════════
 import json
 import sys
 from pathlib import Path
@@ -8,6 +16,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+# ── Path bootstrap ──────────────────────────────────────────────────────────
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -21,9 +30,12 @@ from src.config import (
     RAW_DATA_PATH,
     TOP_FEATURES_PATH,
 )
-from src.database import get_model_metadata, get_recent_predictions, save_prediction
+from src.db_connection import get_model_metadata, get_recent_predictions, save_prediction
 from src.predict import CrossSellPredictor, get_default_customer
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Page Configuration
+# ═══════════════════════════════════════════════════════════════════════════
 st.set_page_config(
     page_title="Health Insurance Cross-Sell Predictor",
     page_icon="🏥",
@@ -34,8 +46,12 @@ st.title("Health Insurance Cross-Sell Conversion Predictor")
 st.caption("XGBoost + SMOTE | 380K records | Chi-square & t-test feature selection")
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Model Loading
+# ═══════════════════════════════════════════════════════════════════════════
 @st.cache_resource
 def load_predictor():
+    """Load the trained CrossSellPredictor (cached across sessions)."""
     return CrossSellPredictor()
 
 
@@ -43,10 +59,12 @@ try:
     predictor = load_predictor()
 except FileNotFoundError as exc:
     st.error(str(exc))
-    st.info("Run setup first: `python scripts/setup_project.py`")
+    st.info("Run setup first: `python run_setup.py`")
     st.stop()
 
-# Sidebar — model metrics
+# ═══════════════════════════════════════════════════════════════════════════
+# Sidebar — Model Metrics & Threshold
+# ═══════════════════════════════════════════════════════════════════════════
 with st.sidebar:
     st.header("Model Performance")
     if METRICS_PATH.exists():
@@ -64,11 +82,14 @@ with st.sidebar:
     st.divider()
     threshold = st.slider("Conversion Threshold", 0.1, 0.9, 0.5, 0.05)
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Tab Layout
+# ═══════════════════════════════════════════════════════════════════════════
 tab_score, tab_batch, tab_insights, tab_history = st.tabs(
     ["Single Customer", "Batch Scoring", "Model Insights", "Prediction History"]
 )
 
-# --- Single Customer Scoring ---
+# ── Single Customer Scoring ─────────────────────────────────────────────
 with tab_score:
     st.subheader("Score a Single Customer")
     default = get_default_customer()
@@ -161,7 +182,7 @@ with tab_score:
         )
         st.plotly_chart(fig_gauge, use_container_width=True)
 
-# --- Batch Scoring ---
+# ── Batch Scoring ───────────────────────────────────────────────────────
 with tab_batch:
     st.subheader("Batch Customer Scoring")
     st.write("Upload a CSV with customer feature columns (see README for schema).")
@@ -218,7 +239,7 @@ with tab_batch:
                 "text/csv",
             )
 
-# --- Model Insights ---
+# ── Model Insights ──────────────────────────────────────────────────────
 with tab_insights:
     st.subheader("Top 8 Cross-Sell Predictors (Hypothesis Testing)")
 
@@ -270,7 +291,7 @@ with tab_insights:
             )
             st.plotly_chart(fig_roc, use_container_width=True)
 
-# --- Prediction History ---
+# ── Prediction History ──────────────────────────────────────────────────
 with tab_history:
     st.subheader("Recent Predictions (SQLite)")
     try:
